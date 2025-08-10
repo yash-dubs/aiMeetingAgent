@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mv:*)",
+      "Bash(npm install)",
+      "Bash(node:*)",
+      "Bash(claude mcp:*)",
+      "Bash(touch:*)",
+      "Bash(pkill:*)",
+      "mcp__recall-claude-code-2__RECALLAI_CREATE_BOT",
+      "Bash(curl:*)"
+    ],
+    "deny": []
+  }
+}

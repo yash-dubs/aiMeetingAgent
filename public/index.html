@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Actions Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #1e293b;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .meeting-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #3b82f6;
+        }
+
+        .meeting-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .meeting-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .meeting-meta {
+            display: flex;
+            gap: 16px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+
+        .action-item:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
+        }
+
+        .action-item.selected {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .action-title {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        .action-meta {
+            display: flex;
+            gap: 16px;
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .action-description {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .priority-high { border-left: 4px solid #ef4444; }
+        .priority-medium { border-left: 4px solid #f59e0b; }
+        .priority-low { border-left: 4px solid #10b981; }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-processing {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .status-completed {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .checkbox {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Meeting Actions Dashboard</h1>
+            <p>Review and approve action items extracted from your meetings</p>
+        </div>
+
+        <!-- Meeting URL Input Section -->
+        <div class="meeting-card" id="create-bot-section">
+            <div class="meeting-header">
+                <h2 class="meeting-title">🤖 Join a Meeting</h2>
+                <p style="color: #64748b; margin: 0;">Paste your meeting URL and I'll join automatically</p>
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <label for="meeting-url" style="display: block; font-weight: 500; margin-bottom: 8px;">Meeting URL:</label>
+                <input 
+                    type="url" 
+                    id="meeting-url" 
+                    placeholder="https://zoom.us/j/123456789 or https://meet.google.com/abc-defg-hij"
+                    style="width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px;"
+                >
+            </div>
+            
+            <div class="buttons">
+                <button class="btn btn-primary" id="join-meeting-btn" onclick="dashboard.joinMeeting()">
+                    🚀 Join Meeting & Start Recording
+                </button>
+                <button class="btn btn-secondary" onclick="dashboard.loadDemoData()">
+                    📋 Load Demo Data
+                </button>
+            </div>
+            
+            <div id="bot-status" style="margin-top: 16px; display: none;">
+                <div class="status status-processing">Bot is joining the meeting...</div>
+            </div>
+        </div>
+
+        <!-- Bot Status Dashboard -->
+        <div class="meeting-card" id="bot-status-section">
+            <div class="meeting-header">
+                <h2 class="meeting-title">🤖 Active Bots</h2>
+                <button class="btn btn-secondary" onclick="dashboard.refreshBotStatus()" id="refresh-btn">
+                    🔄 Refresh Status
+                </button>
+            </div>
+            
+            <div id="bot-list">
+                <div class="loading">
+                    <p>Loading bot status...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="app">
+            <div class="loading">
+                <p>No processed meetings yet. Join a meeting above to get started!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MeetingDashboard {
+            constructor() {
+                this.selectedItems = new Set();
+                this.meetings = [];
+                this.bots = [];
+                this.init();
+            }
+
+            async init() {
+                await this.loadMeetings();
+                await this.loadBotStatus();
+                this.render();
+                
+                // Auto-refresh bot status every 10 seconds for real-time updates
+                this.statusInterval = setInterval(() => {
+                    this.refreshBotStatus(true); // Silent refresh
+                }, 10000);
+            }
+
+            async loadMeetings() {
+                try {
+                    const response = await fetch('/api/meetings');
+                    this.meetings = await response.json();
+                } catch (error) {
+                    console.error('Failed to load meetings:', error);
+                    this.meetings = [];
+                }
+            }
+
+            async joinMeeting() {
+                const meetingUrl = document.getElementById('meeting-url').value;
+                if (!meetingUrl) {
+                    alert('Please enter a meeting URL');
+                    return;
+                }
+
+                const joinBtn = document.getElementById('join-meeting-btn');
+                const botStatus = document.getElementById('bot-status');
+                
+                // Show loading state
+                joinBtn.disabled = true;
+                joinBtn.textContent = 'Creating bot...';
+                botStatus.style.display = 'block';
+                botStatus.innerHTML = '<div class="status status-processing">🤖 Creating Recall AI bot...</div>';
+
+                try {
+                    // Create the bot
+                    const response = await fetch('/api/create-bot', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ meeting_url: meetingUrl })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to create bot');
+                    }
+
+                    const result = await response.json();
+                    
+                    // Success state
+                    botStatus.innerHTML = `
+                        <div class="status status-completed">✅ Bot created! ID: ${result.bot_id}</div>
+                        <p style="margin-top: 8px; color: #64748b; font-size: 14px;">
+                            The bot will join when the meeting starts. After the meeting ends, 
+                            refresh this page to see the extracted action items.
+                        </p>
+                    `;
+                    
+                    joinBtn.textContent = '🚀 Join Another Meeting';
+                    document.getElementById('meeting-url').value = '';
+                    
+                } catch (error) {
+                    console.error('Error creating bot:', error);
+                    botStatus.innerHTML = '<div class="status status-pending">❌ Failed to create bot. Check console for details.</div>';
+                    joinBtn.textContent = '🚀 Join Meeting & Start Recording';
+                } finally {
+                    joinBtn.disabled = false;
+                }
+            }
+
+            async loadBotStatus() {
+                try {
+                    const response = await fetch('/api/bots');
+                    this.bots = await response.json();
+                    console.log('🔄 Loaded bots from API:', this.bots.map(b => ({
+                        id: b.id.substring(0, 8),
+                        status: b.status,
+                        processing_status: b.processing_status,
+                        last_updated: b.last_updated
+                    })));
+                } catch (error) {
+                    console.error('Failed to load bot status:', error);
+                    this.bots = [];
+                }
+            }
+
+            async refreshBotStatus(silent = false) {
+                const refreshBtn = document.getElementById('refresh-btn');
+                
+                if (!silent) {
+                    refreshBtn.disabled = true;
+                    refreshBtn.textContent = '🔄 Refreshing...';
+                }
+                
+                try {
+                    const oldBots = [...this.bots];
+                    await this.loadBotStatus();
+                    
+                    // Always check for status changes
+                    this.checkForStatusChanges(oldBots, this.bots);
+                    
+                    this.renderBotStatus();
+                    
+                    // Also refresh meetings in case new ones are ready
+                    await this.loadMeetings();
+                    this.render();
+                } catch (error) {
+                    console.error('Failed to refresh bot status:', error);
+                } finally {
+                    if (!silent) {
+                        refreshBtn.disabled = false;
+                        refreshBtn.textContent = '🔄 Refresh Status';
+                    }
+                }
+            }
+
+            checkForStatusChanges(oldBots, newBots) {
+                newBots.forEach(newBot => {
+                    const oldBot = oldBots.find(b => b.id === newBot.id);
+                    if (oldBot) {
+                        if (oldBot.status !== newBot.status) {
+                            console.log(`🔄 Bot ${newBot.id.substring(0, 8)} status changed: ${oldBot.status} → ${newBot.status}`);
+                            this.showStatusNotification(newBot, oldBot.status, newBot.status);
+                        }
+                        if (oldBot.processing_status !== newBot.processing_status) {
+                            console.log(`🧠 Bot ${newBot.id.substring(0, 8)} processing changed: ${oldBot.processing_status} → ${newBot.processing_status}`);
+                        }
+                    } else {
+                        console.log(`🆕 New bot detected: ${newBot.id.substring(0, 8)} with status: ${newBot.status}`);
+                    }
+                });
+            }
+
+            showStatusNotification(bot, oldStatus, newStatus) {
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: #3b82f6;
+                    color: white;
+                    padding: 12px 16px;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                    z-index: 1000;
+                    font-weight: 500;
+                `;
+                
+                let message = '';
+                switch (newStatus) {
+                    case 'in_waiting_room':
+                        message = `🚪 Bot is in waiting room`;
+                        break;
+                    case 'in_meeting':
+                        message = `🎙️ Bot joined the meeting!`;
+                        break;
+                    case 'recording':
+                    case 'in_call_recording':
+                        message = `🔴 Bot started recording LIVE!`;
+                        break;
+                    case 'completed':
+                    case 'call_ended':
+                    case 'done':
+                        message = `✅ Meeting completed! Processing...`;
+                        break;
+                    default:
+                        message = `📊 Status: ${this.getStatusText(newStatus)}`;
+                }
+                
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    notification.remove();
+                }, 5000);
+            }
+
+            async loadDemoData() {
+                // Load demo meeting data
+                this.meetings = this.getMockData();
+                this.render();
+                
+                // Hide the create bot section
+                document.getElementById('create-bot-section').style.display = 'none';
+            }
+
+            getStatusIcon(status) {
+                switch (status) {
+                    case 'waiting_to_join': return '⏳';
+                    case 'in_waiting_room': return '🚪';
+                    case 'in_meeting': return '🎙️';
+                    case 'recording': return '🔴';
+                    case 'in_call_recording': return '🔴';
+                    case 'completed': return '✅';
+                    case 'call_ended': return '✅';
+                    case 'done': return '✅';
+                    default: return '❓';
+                }
+            }
+
+            getStatusText(status) {
+                switch (status) {
+                    case 'waiting_to_join': return 'Waiting to join';
+                    case 'in_waiting_room': return 'In waiting room';
+                    case 'in_meeting': return 'In meeting';
+                    case 'recording': return 'Recording LIVE';
+                    case 'in_call_recording': return 'Recording LIVE';
+                    case 'completed': return 'Meeting ended';
+                    case 'call_ended': return 'Meeting ended';
+                    case 'done': return 'Meeting ended';
+                    default: return status.replace(/_/g, ' ');
+                }
+            }
+
+            getProcessingIcon(processingStatus) {
+                switch (processingStatus) {
+                    case 'pending': return '⏳';
+                    case 'processing': return '🧠';
+                    case 'ready': return '🎯';
+                    case 'failed': return '❌';
+                    default: return '❓';
+                }
+            }
+
+            getProcessingText(processingStatus) {
+                switch (processingStatus) {
+                    case 'pending': return 'Waiting for meeting';
+                    case 'processing': return 'Extracting takeaways...';
+                    case 'ready': return 'Takeaways ready!';
+                    case 'failed': return 'Processing failed';
+                    default: return processingStatus;
+                }
+            }
+
+            viewTakeaways(botId) {
+                // Find the meeting for this bot
+                const meeting = this.meetings.find(m => m.meetingId === botId);
+                if (meeting) {
+                    // Scroll to the meeting section
+                    document.getElementById('app').scrollIntoView({ behavior: 'smooth' });
+                    
+                    // Highlight the meeting briefly
+                    const meetingCards = document.querySelectorAll('.meeting-card');
+                    meetingCards.forEach(card => {
+                        if (card.querySelector('.meeting-title')?.textContent === meeting.title) {
+                            card.style.border = '2px solid #3b82f6';
+                            setTimeout(() => {
+                                card.style.border = '';
+                            }, 2000);
+                        }
+                    });
+                } else {
+                    alert('Takeaways not found. Please refresh the page.');
+                }
+            }
+
+            async retryProcessing(botId) {
+                try {
+                    console.log(`🔄 Retrying processing for bot ${botId}`);
+                    
+                    // Update UI to show retrying
+                    const bot = this.bots.find(b => b.id === botId);
+                    if (bot) {
+                        bot.processing_status = 'processing';
+                        this.renderBotStatus();
+                    }
+
+                    const response = await fetch('/process-meeting', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ 
+                            meetingId: botId, 
+                            source: 'recall' 
+                        })
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        console.log('✅ Retry processing result:', result);
+                        
+                        // Refresh to get updated status
+                        await this.refreshBotStatus();
+                        await this.loadMeetings();
+                        this.render();
+                        
+                        alert('Processing retry successful! Check for takeaways.');
+                    } else {
+                        throw new Error(`Processing failed: ${response.status}`);
+                    }
+                } catch (error) {
+                    console.error('❌ Retry processing failed:', error);
+                    alert('Failed to retry processing. Check console for details.');
+                    
+                    // Refresh status anyway to show current state
+                    await this.refreshBotStatus();
+                }
+            }
+
+            renderBotStatus() {
+                const botList = document.getElementById('bot-list');
+                
+                if (this.bots.length === 0) {
+                    botList.innerHTML = `
+                        <div class="empty-state">
+                            <p>No active bots. Create a bot by joining a meeting above.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                botList.innerHTML = this.bots.map(bot => `
+                    <div class="action-item" style="margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <div style="flex: 1;">
+                                <div class="action-title">
+                                    ${this.getStatusIcon(bot.status)} ${bot.bot_name || 'Meeting Bot'}
+                                </div>
+                                <div class="action-meta">
+                                    <span>🔗 ${bot.platform || 'unknown'}: ${bot.meeting_id || 'unknown'}</span>
+                                    <span>📊 ${this.getStatusText(bot.status)}</span>
+                                    <span>⏰ ${new Date(bot.created_at).toLocaleTimeString()}</span>
+                                </div>
+                                <div class="action-description">
+                                    ${this.getProcessingIcon(bot.processing_status)} ${this.getProcessingText(bot.processing_status)}
+                                </div>
+                            </div>
+                            <div>
+                                ${bot.processing_status === 'ready' ? 
+                                    `<button class="btn btn-primary" onclick="dashboard.viewTakeaways('${bot.id}')">
+                                        📋 View Takeaways
+                                    </button>` : 
+                                bot.processing_status === 'failed' ?
+                                    `<button class="btn btn-secondary" onclick="dashboard.retryProcessing('${bot.id}')">
+                                        🔄 Retry Processing
+                                    </button>` :
+                                    `<span class="status status-${bot.status === 'recording' ? 'processing' : 'pending'}">
+                                        ${bot.status === 'recording' ? 'LIVE' : bot.processing_status === 'processing' ? 'PROCESSING' : 'WAITING'}
+                                    </span>`
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            getMockData() {
+                return [{
+                    id: 'mock-1',
+                    title: 'Weekly Team Standup',
+                    date: '2024-08-03',
+                    attendees: ['Alice Johnson', 'Bob Smith', 'Carol Davis'],
+                    summary: 'Discussed current sprint progress and upcoming deliverables...',
+                    decisions: [
+                        'Move release date to next Friday',
+                        'Implement feature flags for A/B testing'
+                    ],
+                    actionItems: [
+                        {
+                            id: 'action-1',
+                            title: 'Update API documentation',
+                            description: 'Add examples and error codes to the REST API docs',
+                            owner: 'Alice Johnson',
+                            dueDate: '2024-08-10',
+                            priority: 'high'
+                        },
+                        {
+                            id: 'action-2',
+                            title: 'Review database performance',
+                            description: 'Analyze slow queries and optimize indexes',
+                            owner: 'Bob Smith',
+                            dueDate: '2024-08-15',
+                            priority: 'medium'
+                        }
+                    ],
+                    followUps: [
+                        {
+                            title: 'Sprint retrospective',
+                            date: '2024-08-16',
+                            description: 'Review what went well and areas for improvement'
+                        }
+                    ]
+                }];
+            }
+
+            toggleItem(itemId) {
+                if (this.selectedItems.has(itemId)) {
+                    this.selectedItems.delete(itemId);
+                } else {
+                    this.selectedItems.add(itemId);
+                }
+                this.updateSelection();
+            }
+
+            selectAll() {
+                this.meetings.forEach(meeting => {
+                    meeting.actionItems.forEach(item => {
+                        this.selectedItems.add(item.id);
+                    });
+                });
+                this.updateSelection();
+            }
+
+            deselectAll() {
+                this.selectedItems.clear();
+                this.updateSelection();
+            }
+
+            updateSelection() {
+                document.querySelectorAll('.action-item').forEach(item => {
+                    const itemId = item.dataset.itemId;
+                    const checkbox = item.querySelector('.checkbox');
+                    
+                    if (this.selectedItems.has(itemId)) {
+                        item.classList.add('selected');
+                        checkbox.checked = true;
+                    } else {
+                        item.classList.remove('selected');
+                        checkbox.checked = false;
+                    }
+                });
+
+                const approveBtn = document.getElementById('approve-btn');
+                approveBtn.disabled = this.selectedItems.size === 0;
+                approveBtn.textContent = `Approve & Create ${this.selectedItems.size} Tasks`;
+            }
+
+            async approveAndCreate() {
+                if (this.selectedItems.size === 0) return;
+
+                const approveBtn = document.getElementById('approve-btn');
+                approveBtn.disabled = true;
+                approveBtn.textContent = 'Creating tasks...';
+
+                try {
+                    const selectedActions = [];
+                    this.meetings.forEach(meeting => {
+                        meeting.actionItems.forEach(item => {
+                            if (this.selectedItems.has(item.id)) {
+                                selectedActions.push({
+                                    meetingId: meeting.id,
+                                    ...item
+                                });
+                            }
+                        });
+                    });
+
+                    const response = await fetch('/api/create-tasks', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ actions: selectedActions })
+                    });
+
+                    if (response.ok) {
+                        alert('Tasks created successfully!');
+                        this.selectedItems.clear();
+                        this.updateSelection();
+                    } else {
+                        throw new Error('Failed to create tasks');
+                    }
+                } catch (error) {
+                    console.error('Error creating tasks:', error);
+                    alert('Failed to create tasks. Please try again.');
+                } finally {
+                    approveBtn.disabled = false;
+                    approveBtn.textContent = 'Approve & Create 0 Tasks';
+                }
+            }
+
+            render() {
+                // Render bot status first
+                this.renderBotStatus();
+                
+                const app = document.getElementById('app');
+                
+                if (this.meetings.length === 0) {
+                    app.innerHTML = `
+                        <div class="empty-state">
+                            <h3>No meetings found</h3>
+                            <p>Process a meeting to see action items here</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                app.innerHTML = this.meetings.map(meeting => `
+                    <div class="meeting-card">
+                        <div class="meeting-header">
+                            <h2 class="meeting-title">${meeting.title}</h2>
+                            <div class="meeting-meta">
+                                <span>📅 ${meeting.date}</span>
+                                <span>👥 ${meeting.attendees.length} attendees</span>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">📝 Meeting Summary</div>
+                            <p>${meeting.summary}</p>
+                        </div>
+
+                        ${meeting.decisions.length > 0 ? `
+                        <div class="section">
+                            <div class="section-title">✅ Decisions Made</div>
+                            <ul>
+                                ${meeting.decisions.map(decision => `<li>${decision}</li>`).join('')}
+                            </ul>
+                        </div>
+                        ` : ''}
+
+                        <div class="section">
+                            <div class="section-title">🎯 Action Items (${meeting.actionItems.length})</div>
+                            ${meeting.actionItems.map(item => `
+                                <div class="action-item priority-${item.priority}" data-item-id="${item.id}">
+                                    <div style="display: flex; align-items: flex-start; gap: 12px;">
+                                        <input type="checkbox" class="checkbox" onchange="dashboard.toggleItem('${item.id}')">
+                                        <div style="flex: 1;">
+                                            <div class="action-title">${item.title}</div>
+                                            <div class="action-meta">
+                                                <span>👤 ${item.owner}</span>
+                                                <span>📅 Due: ${item.dueDate}</span>
+                                                <span class="status status-pending">${item.priority} priority</span>
+                                            </div>
+                                            <div class="action-description">${item.description}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        ${meeting.followUps.length > 0 ? `
+                        <div class="section">
+                            <div class="section-title">📅 Follow-ups</div>
+                            ${meeting.followUps.map(followUp => `
+                                <div class="action-item">
+                                    <div class="action-title">${followUp.title}</div>
+                                    <div class="action-meta">
+                                        <span>📅 ${followUp.date}</span>
+                                    </div>
+                                    <div class="action-description">${followUp.description}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+
+                // Add action buttons
+                app.innerHTML += `
+                    <div class="buttons">
+                        <button class="btn btn-primary" id="approve-btn" onclick="dashboard.approveAndCreate()">
+                            Approve & Create 0 Tasks
+                        </button>
+                        <button class="btn btn-secondary" onclick="dashboard.selectAll()">
+                            Select All
+                        </button>
+                        <button class="btn btn-secondary" onclick="dashboard.deselectAll()">
+                            Deselect All
+                        </button>
+                    </div>
+                `;
+
+                this.updateSelection();
+            }
+        }
+
+        // Initialize dashboard
+        const dashboard = new MeetingDashboard();
+    </script>
+</body>
+</html>
